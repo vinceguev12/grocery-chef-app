@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grocery Run 🛒</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #059669; --bg: #f3f4f6; --text: #1f2937; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); padding: 20px; display: flex; justify-content: center; }
+        .container { width: 100%; max-width: 600px; }
+        
+        /* HEADER */
+        header { text-align: center; margin-bottom: 30px; }
+        h1 { font-size: 32px; font-weight: 800; margin: 0; color: #064e3b; }
+        p { margin-top: 5px; color: #6b7280; font-size: 14px; }
+
+        /* TABS */
+        .tabs { display: flex; background: #e5e7eb; padding: 4px; border-radius: 12px; margin-bottom: 20px; }
+        .tab { flex: 1; text-align: center; padding: 12px; border-radius: 8px; font-weight: 600; cursor: pointer; color: #6b7280; transition: all 0.2s; }
+        .tab.active { background: white; color: var(--primary); box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+
+        /* SEARCH CARD */
+        .search-card { background: white; padding: 25px; border-radius: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        .mode-section { display: none; }
+        .mode-section.active { display: block; animation: fadeIn 0.3s ease; }
+
+        /* INPUTS & BUTTONS */
+        label { display: block; font-size: 12px; font-weight: 700; text-transform: uppercase; color: #6b7280; margin-bottom: 8px; }
+        input { width: 100%; padding: 15px; border: 2px solid #e5e7eb; border-radius: 12px; font-size: 16px; box-sizing: border-box; margin-bottom: 15px; }
+        input:focus { border-color: var(--primary); outline: none; }
+        
+        button { width: 100%; padding: 18px; background: #111827; color: white; border: none; border-radius: 14px; font-weight: 700; cursor: pointer; font-size: 16px; transition: opacity 0.2s; }
+        button.chef-btn { background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%); }
+        button:hover { opacity: 0.9; }
+        button:disabled { background: #d1d5db; cursor: not-allowed; }
+
+        /* RECIPE CARD (Fixed Layout) */
+        #recipeArea { display: none; background: white; border-radius: 20px; padding: 25px; margin-bottom: 30px; border: 1px solid #e5e7eb; animation: slideDown 0.5s ease; }
+        
+        .recipe-header { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: flex-start; 
+            border-bottom: 2px solid #f3f4f6; 
+            padding-bottom: 15px; 
+            margin-bottom: 15px; 
+            gap: 15px;
+        }
+        
+        .recipe-title { font-size: 24px; font-weight: 800; color: #1f2937; line-height: 1.2; }
+        .recipe-meta { font-size: 14px; color: #6b7280; font-weight: 600; margin-top: 5px; }
+
+        .save-btn { 
+            background: #fef2f2; 
+            color: #ef4444; 
+            border: 1px solid #fecaca; 
+            padding: 8px 16px; 
+            border-radius: 20px; 
+            font-size: 12px; 
+            font-weight: 700;
+            cursor: pointer; 
+            white-space: nowrap; 
+            flex-shrink: 0;
+            
+            /* 👇 THIS IS THE KEY FIX 👇 */
+            width: auto; 
+            align-self: flex-start; /* Stops it from stretching vertically */
+            margin-top: 5px; /* Aligns nicely with the top line of text */
+        }
+        .save-btn:hover { background: #fee2e2; }
+
+        .recipe-cols { display: flex; gap: 20px; flex-wrap: wrap; }
+        .recipe-col { flex: 1; min-width: 200px; }
+        h3 { font-size: 14px; text-transform: uppercase; color: #9ca3af; margin-bottom: 10px; border-bottom: 1px solid #f3f4f6; padding-bottom: 5px; }
+        
+        ul, ol { padding-left: 20px; margin: 0; font-size: 15px; line-height: 1.6; color: #374151; }
+        li { margin-bottom: 8px; }
+
+        /* SAVED LIST */
+        .saved-item { padding: 15px; background: white; border-radius: 12px; margin-bottom: 10px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; border: 1px solid #e5e7eb; transition: border-color 0.2s; }
+        .saved-item:hover { border-color: var(--primary); }
+        .delete-btn { color: #ef4444; font-size: 18px; padding: 5px; cursor: pointer; margin-left: 10px; opacity: 0.6; }
+        .delete-btn:hover { opacity: 1; }
+
+        /* SHOPPING RESULTS */
+        .item-card { background: white; border-radius: 16px; padding: 20px; margin-bottom: 15px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); animation: popIn 0.3s ease; }
+        .item-title { font-size: 16px; font-weight: 800; margin-bottom: 10px; text-transform: capitalize; }
+        
+        .winner-row { display: flex; align-items: center; background: #ecfdf5; padding: 12px; border-radius: 10px; border: 1px solid #d1fae5; }
+        .winner-img { width: 50px; height: 50px; background: white; border-radius: 8px; margin-right: 15px; object-fit: contain; border: 1px solid #e5e7eb; }
+        .store-badge { font-size: 11px; font-weight: 700; color: var(--primary); text-transform: uppercase; display: block; margin-bottom: 2px; }
+        .product-name { font-size: 13px; font-weight: 600; line-height: 1.3; margin-bottom: 4px; }
+        .price { font-size: 18px; font-weight: 800; color: #064e3b; }
+
+        .loader { display: none; text-align: center; margin-top: 20px; color: #6b7280; font-size: 14px; }
+        .error-msg { color: #ef4444; font-size: 13px; font-weight: 600; }
+
+        @keyframes popIn { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Grocery Run 🛒</h1>
+        <p>Your Personal Chef & Shopper</p>
+    </header>
+
+    <div class="search-card">
+        <div class="tabs">
+            <div class="tab active" onclick="switchMode('list')" id="tab-list">📝 List</div>
+            <div class="tab" onclick="switchMode('chef')" id="tab-chef">👨‍🍳 Chef</div>
+            <div class="tab" onclick="switchMode('saved')" id="tab-saved">❤️ Saved</div>
+        </div>
+
+        <div id="view-list" class="mode-section active">
+            <label>Shopping List (Comma Separated)</label>
+            <input type="text" id="itemsInput" placeholder="Eggs, Whole Milk, Sourdough Bread">
+            <label>Zip Code</label>
+            <input type="tel" id="locInput1" value="60640">
+            <button onclick="runSearch('list')" id="btn-list">Find Lowest Prices</button>
+        </div>
+
+        <div id="view-chef" class="mode-section">
+            <label>What do you want to cook?</label>
+            <input type="text" id="chefInput" placeholder="e.g. Spicy Chicken Tacos, Banana Bread">
+            <label>Zip Code</label>
+            <input type="tel" id="locInput2" value="60640">
+            <button onclick="runSearch('chef')" id="btn-chef" class="chef-btn">✨ Generate Recipe & Prices</button>
+        </div>
+
+        <div id="view-saved" class="mode-section">
+            <div id="savedListArea" style="text-align: center; color: #6b7280; padding: 20px;">
+                No saved recipes yet. Go to Chef Mode to add one!
+            </div>
+        </div>
+
+        <div class="loader" id="loader">Consulting Chef Claude & Checking Prices... 🏃‍♂️💨</div>
+    </div>
+
+    <div id="recipeArea"></div>
+
+    <div id="resultsArea"></div>
+</div>
+
+<script>
+    // 👇👇👇 PASTE YOUR LAMBDA URL HERE 👇👇👇
+    const API_URL = "https://4eudybgccrxil7dd7kagevdr740sfbol.lambda-url.us-east-1.on.aws/ "; 
+
+    let currentData = null; // Stores current result for saving
+
+    function switchMode(mode) {
+        // Toggle Tabs
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.getElementById(`tab-${mode}`).classList.add('active');
+        
+        // Toggle Inputs
+        document.querySelectorAll('.mode-section').forEach(d => d.classList.remove('active'));
+        document.getElementById(`view-${mode}`).classList.add('active');
+        
+        // Reset View
+        document.getElementById('resultsArea').innerHTML = "";
+        document.getElementById('recipeArea').style.display = 'none';
+
+        if (mode === 'saved') {
+            loadSavedRecipes();
+        }
+    }
+
+    async function runSearch(mode) {
+        const inputVal = mode === 'list' ? document.getElementById('itemsInput').value : document.getElementById('chefInput').value;
+        const location = mode === 'list' ? document.getElementById('locInput1').value : document.getElementById('locInput2').value;
+        const btn = document.getElementById(`btn-${mode}`);
+        
+        if(!inputVal) return alert("Please enter something!");
+
+        // Loading State
+        btn.disabled = true;
+        document.getElementById('loader').style.display = 'block';
+        document.getElementById('resultsArea').innerHTML = "";
+        document.getElementById('recipeArea').style.display = 'none';
+
+        try {
+            const res = await fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ items: inputVal, location: location, mode: mode })
+            });
+            const data = await res.json();
+            
+            // Check for explicit error from Python
+            if (data.results && data.results.length === 1 && data.results[0].item_name && data.results[0].item_name.startsWith("ERROR_FOUND")) {
+                 alert("System Error: " + data.results[0].item_name);
+                 return;
+            }
+
+            // Save state globally
+            currentData = data;
+            currentData.query_title = inputVal; // Fallback title
+            
+            renderData(data);
+
+        } catch (e) {
+            alert("Network Error: " + e);
+        } finally {
+            btn.disabled = false;
+            document.getElementById('loader').style.display = 'none';
+        }
+    }
+
+    // --- RENDER FUNCTIONS ---
+    function renderData(data) {
+        document.getElementById('resultsArea').innerHTML = "";
+        
+        // 1. Render Recipe
+        if (data.recipe) {
+            renderRecipe(data.recipe);
+        }
+        
+        // 2. Render Prices
+        if (data.results && data.results.length > 0) {
+            data.results.forEach(r => renderItemCard(r));
+        } else {
+            document.getElementById('resultsArea').innerHTML = "<div style='text-align:center; color:#666;'>No results found.</div>";
+        }
+    }
+
+    function renderRecipe(recipe) {
+        const area = document.getElementById('recipeArea');
+        area.style.display = 'block';
+        
+        // Safely map ingredients/steps (handles if Claude returns a string instead of array)
+        let ingredientsHtml = Array.isArray(recipe.ingredients) 
+            ? recipe.ingredients.map(i => `<li>${i}</li>`).join('') 
+            : `<li>${recipe.ingredients}</li>`;
+
+        let stepsHtml = Array.isArray(recipe.steps) 
+            ? recipe.steps.map(s => `<li>${s}</li>`).join('') 
+            : `<p>${recipe.steps}</p>`;
+
+        area.innerHTML = `
+            <div class="recipe-header">
+                <div>
+                    <div class="recipe-title">${recipe.title || "Secret Recipe"}</div>
+                    <div class="recipe-meta">⏱ ${recipe.time || "N/A"} • 👨‍🍳 Chef Claude</div>
+                </div>
+                <button onclick="saveCurrentRecipe()" class="save-btn">❤️ Save Recipe</button>
+            </div>
+            
+            <div class="recipe-cols">
+                <div class="recipe-col">
+                    <h3>Ingredients</h3>
+                    <ul>${ingredientsHtml}</ul>
+                </div>
+                <div class="recipe-col" style="flex: 1.5;">
+                    <h3>Instructions</h3>
+                    <ol>${stepsHtml}</ol>
+                </div>
+            </div>
+        `;
+    }
+
+    function renderItemCard(data) {
+        const area = document.getElementById('resultsArea');
+        const winner = data.winner;
+        let html = "";
+        
+        if (winner) {
+            html = `
+            <div class="item-card">
+                <div class="item-title">${data.item_name}</div>
+                <div class="winner-row">
+                    <img src="${winner.image || ''}" class="winner-img" onerror="this.src='https://via.placeholder.com/50?text=🛒'">
+                    <div>
+                        <span class="store-badge">Best at ${winner.store}</span>
+                        <div class="product-name">${winner.product}</div>
+                        <div class="price">${winner.price_display}</div>
+                    </div>
+                </div>
+            </div>`;
+        } else {
+            html = `
+            <div class="item-card">
+                <div class="item-title">${data.item_name}</div>
+                <div class="error-msg">No valid price found nearby.</div>
+            </div>`;
+        }
+        area.innerHTML += html;
+    }
+
+    // --- SAVING LOGIC ---
+    function saveCurrentRecipe() {
+        if (!currentData || !currentData.recipe) return alert("Nothing to save!");
+        
+        let saved = JSON.parse(localStorage.getItem('groceryRecipes')) || [];
+        
+        // Simple duplicate check
+        const title = currentData.recipe.title || currentData.query_title;
+        if (saved.some(item => item.title === title)) {
+            return alert("You already saved this recipe!");
+        }
+
+        saved.push({
+            id: Date.now(),
+            title: title,
+            data: currentData
+        });
+
+        localStorage.setItem('groceryRecipes', JSON.stringify(saved));
+        alert("Recipe Saved! Check the 'Saved' tab.");
+    }
+
+    function loadSavedRecipes() {
+        const listArea = document.getElementById('savedListArea');
+        const saved = JSON.parse(localStorage.getItem('groceryRecipes')) || [];
+
+        if (saved.length === 0) {
+            listArea.innerHTML = "No saved recipes yet. Go to Chef Mode to add one!";
+            return;
+        }
+
+        listArea.innerHTML = "";
+        saved.forEach((item, index) => {
+            listArea.innerHTML += `
+            <div class="saved-item" onclick="openSaved(${index})">
+                <div style="font-weight:600;">${item.title}</div>
+                <div class="delete-btn" onclick="deleteSaved(event, ${index})">×</div>
+            </div>`;
+        });
+    }
+
+    function openSaved(index) {
+        const saved = JSON.parse(localStorage.getItem('groceryRecipes'));
+        const item = saved[index];
+        
+        // Load data directly from memory
+        currentData = item.data;
+        renderData(item.data);
+        
+        // Hide saved list
+        document.getElementById('savedListArea').innerHTML = "";
+    }
+
+    function deleteSaved(e, index) {
+        e.stopPropagation(); // Stop click from opening recipe
+        let saved = JSON.parse(localStorage.getItem('groceryRecipes'));
+        saved.splice(index, 1);
+        localStorage.setItem('groceryRecipes', JSON.stringify(saved));
+        loadSavedRecipes();
+    }
+</script>
+
+</body>
+</html>
