@@ -35,7 +35,7 @@
         button:hover { opacity: 0.9; }
         button:disabled { background: #d1d5db; cursor: not-allowed; }
 
-        /* RECIPE CARD (Fixed Layout) */
+        /* RECIPE */
         #recipeArea { display: none; background: white; border-radius: 20px; padding: 25px; margin-bottom: 30px; border: 1px solid #e5e7eb; animation: slideDown 0.5s ease; }
         
         .recipe-header { 
@@ -63,10 +63,10 @@
             white-space: nowrap; 
             flex-shrink: 0;
             
-            /* 👇 THIS IS THE KEY FIX 👇 */
+            
             width: auto; 
-            align-self: flex-start; /* Stops it from stretching vertically */
-            margin-top: 5px; /* Aligns nicely with the top line of text */
+            align-self: flex-start; 
+            margin-top: 5px; 
         }
         .save-btn:hover { background: #fee2e2; }
 
@@ -77,7 +77,7 @@
         ul, ol { padding-left: 20px; margin: 0; font-size: 15px; line-height: 1.6; color: #374151; }
         li { margin-bottom: 8px; }
 
-        /* SAVED LIST */
+        /* SAVED */
         .saved-item { padding: 15px; background: white; border-radius: 12px; margin-bottom: 10px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; border: 1px solid #e5e7eb; transition: border-color 0.2s; }
         .saved-item:hover { border-color: var(--primary); }
         .delete-btn { color: #ef4444; font-size: 18px; padding: 5px; cursor: pointer; margin-left: 10px; opacity: 0.6; }
@@ -147,21 +147,21 @@
 </div>
 
 <script>
-    // 👇👇👇 PASTE YOUR LAMBDA URL HERE 👇👇👇
+    
     const API_URL = "https://4eudybgccrxil7dd7kagevdr740sfbol.lambda-url.us-east-1.on.aws/ "; 
 
-    let currentData = null; // Stores current result for saving
+    let currentData = null; 
 
     function switchMode(mode) {
-        // Toggle Tabs
+        
         document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
         document.getElementById(`tab-${mode}`).classList.add('active');
         
-        // Toggle Inputs
+        
         document.querySelectorAll('.mode-section').forEach(d => d.classList.remove('active'));
         document.getElementById(`view-${mode}`).classList.add('active');
         
-        // Reset View
+        
         document.getElementById('resultsArea').innerHTML = "";
         document.getElementById('recipeArea').style.display = 'none';
 
@@ -177,7 +177,7 @@
         
         if(!inputVal) return alert("Please enter something!");
 
-        // Loading State
+        
         btn.disabled = true;
         document.getElementById('loader').style.display = 'block';
         document.getElementById('resultsArea').innerHTML = "";
@@ -191,15 +191,15 @@
             });
             const data = await res.json();
             
-            // Check for explicit error from Python
+            
             if (data.results && data.results.length === 1 && data.results[0].item_name && data.results[0].item_name.startsWith("ERROR_FOUND")) {
                  alert("System Error: " + data.results[0].item_name);
                  return;
             }
 
-            // Save state globally
+            
             currentData = data;
-            currentData.query_title = inputVal; // Fallback title
+            currentData.query_title = inputVal; 
             
             renderData(data);
 
@@ -211,16 +211,16 @@
         }
     }
 
-    // --- RENDER FUNCTIONS ---
+    
     function renderData(data) {
         document.getElementById('resultsArea').innerHTML = "";
         
-        // 1. Render Recipe
+        
         if (data.recipe) {
             renderRecipe(data.recipe);
         }
         
-        // 2. Render Prices
+        
         if (data.results && data.results.length > 0) {
             data.results.forEach(r => renderItemCard(r));
         } else {
@@ -232,7 +232,7 @@
         const area = document.getElementById('recipeArea');
         area.style.display = 'block';
         
-        // Safely map ingredients/steps (handles if Claude returns a string instead of array)
+        
         let ingredientsHtml = Array.isArray(recipe.ingredients) 
             ? recipe.ingredients.map(i => `<li>${i}</li>`).join('') 
             : `<li>${recipe.ingredients}</li>`;
@@ -291,13 +291,13 @@
         area.innerHTML += html;
     }
 
-    // --- SAVING LOGIC ---
+    
     function saveCurrentRecipe() {
         if (!currentData || !currentData.recipe) return alert("Nothing to save!");
         
         let saved = JSON.parse(localStorage.getItem('groceryRecipes')) || [];
         
-        // Simple duplicate check
+        
         const title = currentData.recipe.title || currentData.query_title;
         if (saved.some(item => item.title === title)) {
             return alert("You already saved this recipe!");
@@ -336,16 +336,16 @@
         const saved = JSON.parse(localStorage.getItem('groceryRecipes'));
         const item = saved[index];
         
-        // Load data directly from memory
+        
         currentData = item.data;
         renderData(item.data);
         
-        // Hide saved list
+        
         document.getElementById('savedListArea').innerHTML = "";
     }
 
     function deleteSaved(e, index) {
-        e.stopPropagation(); // Stop click from opening recipe
+        e.stopPropagation(); 
         let saved = JSON.parse(localStorage.getItem('groceryRecipes'));
         saved.splice(index, 1);
         localStorage.setItem('groceryRecipes', JSON.stringify(saved));

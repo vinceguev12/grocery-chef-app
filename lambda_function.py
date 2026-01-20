@@ -6,16 +6,16 @@ import base64
 import boto3 
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-# --- 0. CLAUDE CHEF (RECIPE & LIST GENERATOR) ---
+# Claude prompt
 def ask_claude_for_ingredients(user_query):
     """
     Asks Claude (AWS Bedrock) for a Recipe AND a Shopping List.
     """
     try:
-        # Force region to us-east-1 (where Claude usually lives)
+        
         client = boto3.client("bedrock-runtime", region_name="us-east-1")
 
-        # 1. The Prompt: Ask for structured JSON
+        
         system_prompt = """You are a professional chef.
         1. Create a delicious recipe based on the user's request.
         2. Extract a shopping list of 5-8 essential ingredients to buy.
@@ -33,7 +33,7 @@ def ask_claude_for_ingredients(user_query):
         
         user_prompt = f"Create a recipe for: {user_query}"
 
-        # 2. The Payload
+        
         body = json.dumps({
             "anthropic_version": "bedrock-2023-05-31",
             "max_tokens": 1000,
@@ -41,23 +41,23 @@ def ask_claude_for_ingredients(user_query):
             "messages": [{"role": "user", "content": [{"type": "text", "text": user_prompt}]}]
         })
 
-        # 3. Call Bedrock
+        # Call Bedrock
         response = client.invoke_model(modelId="anthropic.claude-3-haiku-20240307-v1:0", body=body)
         response_body = json.loads(response.get("body").read())
         
-        # 4. Parse Result
+        
         json_text = response_body["content"][0]["text"]
         return json.loads(json_text)
 
     except Exception as e:
-        # Fallback if Claude fails
+       # If Claude fails
         print(f"Claude Error: {e}")
         return {
             "recipe": None,
-            "shopping_list": [user_query] # Just search the raw query
+            "shopping_list": [user_query] 
         }
 
-# --- 1. PRODUCT VALIDATOR (Strict Mode) ---
+# Validates grocery item
 def is_valid_product(user_query, product_title, price):
     """
     Filters out junk results (toys, decor, expensive items).
@@ -66,17 +66,17 @@ def is_valid_product(user_query, product_title, price):
     query_lower = user_query.lower()
     title_lower = product_title.lower()
     
-    # Green Light Words
+   
     grocery_terms = ["dozen", "12ct", "grade a", "large", "gallon", "quart", "pint", "oz", "lb", "organic", "pack", "bag", "loaf", "slice", "bunch", "fresh", "frozen"]
     is_clearly_grocery = any(t in title_lower for t in grocery_terms)
 
-    # Strict check for basic items
+    
     basics = ["egg", "eggs", "milk", "bread", "butter", "soda", "coke", "water"]
     clean_query = query_lower.strip().rstrip('s')
     if clean_query in [b.rstrip('s') for b in basics]:
         if not is_clearly_grocery: return False
 
-    # Red Light Words
+    # Most likely not grocery items
     banned = ["stand", "holder", "cooker", "slicer", "sandwich", "toy", "decor", "village", "ceramic", "painted", "candy", "sweet", "shirt", "costume"]
     for word in banned:
         if word in title_lower and word not in query_lower:
@@ -84,7 +84,7 @@ def is_valid_product(user_query, product_title, price):
 
     return True
 
-# --- 2. STORE DISCOVERY (Google Maps) ---
+# Stores near zipcode
 def find_nearby_stores(location):
     SERP_KEY = os.environ.get('SERP_API_KEY')
     if not SERP_KEY: return ["Walmart", "Target"]
@@ -103,7 +103,7 @@ def find_nearby_stores(location):
             return stores if stores else ["Walmart", "Target"]
     except: return ["Walmart", "Target"]
 
-# --- 3. KROGER CHECKER (Official API) ---
+# Kroger
 def check_kroger(item, location, token):
     if not token: return {"store": "Kroger", "price_raw": 999}
     try:
@@ -140,7 +140,7 @@ def check_kroger(item, location, token):
         return {"store": store_name, "note": "Not found", "price_raw": 999}
     except Exception as e: return {"store": "Kroger", "error": str(e), "price_raw": 999}
 
-# --- 4. GOOGLE SHOPPING CHECKER ---
+# Google (SerpApi)
 def check_google(item, store, location):
     SERP_KEY = os.environ.get('SERP_API_KEY')
     if not SERP_KEY: return {"store": store, "price_raw": 999}
@@ -164,7 +164,7 @@ def check_google(item, store, location):
             return {"store": store, "note": "Not found", "price_raw": 999}
     except: return {"store": store, "price_raw": 999}
 
-# --- 5. ORCHESTRATOR (Runs Price War for ONE item) ---
+# Picks best price
 def find_cheapest_for_item(item, stores, location, kroger_token):
     results = []
     kroger_brands = ["kroger", "mariano", "ralphs", "fry's", "smith's", "food4less", "dillons"]
@@ -188,14 +188,14 @@ def find_cheapest_for_item(item, stores, location, kroger_token):
         "all_prices": results
     }
 
-# --- 6. MAIN HANDLER ---
+
 def lambda_handler(event, context):
     inputs = event
     if 'body' in event:
         try: inputs = json.loads(event['body'])
         except: pass
 
-    # Get inputs
+    # inputs
     raw_input = inputs.get('items', inputs.get('item', 'Milk'))
     location = inputs.get('location', '60640')
     mode = inputs.get('mode', 'auto') # 'chef', 'list', or 'auto'
@@ -203,30 +203,30 @@ def lambda_handler(event, context):
     shopping_list = []
     recipe_data = None
 
-    # --- A. MODE ROUTING ---
+    
     if mode == 'chef':
-        # 👨‍🍳 Chef Mode: Ask Claude for Recipe + List
+        
         claude_result = ask_claude_for_ingredients(raw_input)
         if isinstance(claude_result, dict) and "shopping_list" in claude_result:
             shopping_list = claude_result["shopping_list"]
             recipe_data = claude_result.get("recipe")
         else:
-            shopping_list = [raw_input] # Fallback
+            shopping_list = [raw_input] 
 
     elif mode == 'list':
-        # 📝 List Mode: Split commas
+        
         if isinstance(raw_input, str):
             shopping_list = [x.strip() for x in raw_input.split(',')]
         else:
             shopping_list = raw_input
             
     else:
-        # 🤖 Auto/Legacy Mode
+        
         if isinstance(raw_input, str):
             if "," in raw_input:
                 shopping_list = [x.strip() for x in raw_input.split(',')]
             else:
-                # Guess if it's a recipe request
+                
                 if len(raw_input.split()) > 2 and ("ingredients" in raw_input.lower() or "for" in raw_input.lower()):
                     claude_result = ask_claude_for_ingredients(raw_input)
                     if isinstance(claude_result, dict) and "shopping_list" in claude_result:
@@ -239,14 +239,14 @@ def lambda_handler(event, context):
         else:
             shopping_list = raw_input
 
-    # --- B. PREP STORES & TOKENS ---
-    # 1. Find Stores
+    
+    # Find Stores
     stores_to_check = find_nearby_stores(location)
     kroger_brands = ["kroger", "mariano", "ralphs", "fry's", "smith's", "food4less"]
     if not any(b in s.lower() for s in stores_to_check for b in kroger_brands):
         stores_to_check.append("Kroger")
 
-    # 2. Get Kroger Token
+    # Get Kroger 
     kroger_token = None
     CLIENT_ID = os.environ.get('KROGER_ID')
     CLIENT_SECRET = os.environ.get('KROGER_SECRET')
@@ -259,16 +259,16 @@ def lambda_handler(event, context):
             with urllib.request.urlopen(req) as r: kroger_token = json.load(r)['access_token']
         except: pass
 
-    # --- C. EXECUTE PRICE SEARCH ---
+    
     final_results = []
     with ThreadPoolExecutor() as executor:
-        # Map item -> Future
+        
         future_to_item = {executor.submit(find_cheapest_for_item, item, stores_to_check, location, kroger_token): item for item in shopping_list}
         
         for future in as_completed(future_to_item):
             final_results.append(future.result())
 
-    # --- D. RETURN RESPONSE ---
+    
     return {
         "statusCode": 200,
         "headers": {
@@ -276,7 +276,7 @@ def lambda_handler(event, context):
         },
         "body": json.dumps({
             "location": location,
-            "recipe": recipe_data, # Will be null if in List Mode
+            "recipe": recipe_data, 
             "results": final_results
         })
     }
